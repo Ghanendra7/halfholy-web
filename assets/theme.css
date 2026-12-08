@@ -2259,6 +2259,7 @@ cart-drawer.is-loading .cart-drawer__content {
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: invert(1);
 }
 
 .product-purchase__featured-media {
@@ -4496,11 +4497,12 @@ cart-drawer.is-loading .cart-drawer__content {
   z-index: 5;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
 }
 
 .home-products__thumb {
-  width: auto;
+  width: 28.5px;
   height: 38px;
   aspect-ratio: 3 / 4;
   padding: 0;
@@ -4626,7 +4628,7 @@ cart-drawer.is-loading .cart-drawer__content {
 
 .campaign-page__signature {
   position: absolute;
-  top: 50%;
+  top: 50.5%;
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
