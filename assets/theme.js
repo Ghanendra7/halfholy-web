@@ -503,10 +503,233 @@ class AccordionDrawer extends HTMLElement {
 }
 customElements.define('accordion-drawer', AccordionDrawer);
 
+/**
+ * Attach horizontal swipe detection without interfering with vertical scroll.
+ */
+function attachHorizontalSwipe(el, { onNext, onPrev, threshold = 40 }) {
+  if (!el) return;
+  let startX = 0;
+  let startY = 0;
+
+  el.addEventListener('touchstart', (e) => {
+    const touch = e.changedTouches[0];
+    startX = touch.screenX;
+    startY = touch.screenY;
+  }, { passive: true });
+
+  el.addEventListener('touchend', (e) => {
+    const touch = e.changedTouches[0];
+    const dx = touch.screenX - startX;
+    const dy = touch.screenY - startY;
+
+    if (Math.abs(dx) <= threshold || Math.abs(dx) <= Math.abs(dy)) return;
+
+    if (dx < 0) {
+      onNext?.();
+    } else {
+      onPrev?.();
+    }
+  }, { passive: true });
+}
+
+/**
+ * Finger-following infinite horizontal swipe carousel.
+ */
+class InfiniteSwipeTrack {
+  constructor({ viewport, track, slides, cloneCount = 1, slideRatio = 1, slideWidth = null, gap = 0, initialIndex = 0, onChange }) {
+    this.viewport = viewport;
+    this.track = track;
+    this.slides = slides;
+    this.count = slides.length;
+    this.cloneCount = this.count > 1 ? cloneCount : 0;
+    this.slideRatio = slideRatio;
+    this.slideWidth = slideWidth;
+    this.gap = gap;
+    this.onChange = onChange;
+    this.realIndex = Math.max(0, Math.min(initialIndex, this.count - 1));
+    this.trackIndex = this.realIndex + this.cloneCount;
+    this.isAnimating = false;
+    this.snapTimer = null;
+
+    if (this.count > 1) {
+      this.buildClones();
+    }
+    this.allSlides = Array.from(this.track.children);
+
+    this.jumpTo(this.trackIndex);
+    this.bindEvents();
+  }
+
+  buildClones() {
+    const before = [];
+    const after = [];
+    for (let i = 0; i < this.cloneCount; i++) {
+      const prevIdx = ((this.count - this.cloneCount + i) % this.count + this.count) % this.count;
+      const prevClone = this.slides[prevIdx].cloneNode(true);
+      prevClone.setAttribute('aria-hidden', 'true');
+      prevClone.dataset.clone = 'true';
+      before.push(prevClone);
+
+      const nextIdx = i % this.count;
+      const nextClone = this.slides[nextIdx].cloneNode(true);
+      nextClone.setAttribute('aria-hidden', 'true');
+      nextClone.dataset.clone = 'true';
+      after.push(nextClone);
+    }
+    before.forEach(c => this.track.insertBefore(c, this.track.firstChild));
+    after.forEach(c => this.track.appendChild(c));
+  }
+
+  getMetrics() {
+    const vw = this.viewport.clientWidth || window.innerWidth;
+    const ratio = typeof this.slideRatio === 'function' ? this.slideRatio() : this.slideRatio;
+    const slideWidth = this.slideWidth
+      ? (typeof this.slideWidth === 'function' ? this.slideWidth(vw) : this.slideWidth)
+      : vw * ratio;
+    const step = slideWidth + this.gap;
+    const centerOffset = (vw - slideWidth) / 2;
+    return { vw, slideWidth, step, centerOffset };
+  }
+
+  getTranslateX(tIdx) {
+    const { step, centerOffset } = this.getMetrics();
+    return centerOffset - tIdx * step;
+  }
+
+  setActiveSlide(tIdx, instant = false) {
+    this.allSlides.forEach((slide, i) => {
+      const active = i === tIdx;
+      if (instant) slide.style.transition = 'none';
+      slide.classList.toggle('is-active', active);
+    });
+    if (instant) {
+      this.track.offsetHeight;
+      requestAnimationFrame(() => {
+        this.allSlides.forEach(s => { s.style.transition = ''; });
+      });
+    }
+  }
+
+  jumpTo(tIdx) {
+    this.trackIndex = tIdx;
+    this.track.style.transition = 'none';
+    this.track.style.transform = `translate3d(${this.getTranslateX(tIdx)}px, 0, 0)`;
+    this.setActiveSlide(tIdx, true);
+  }
+
+  animateTo(tIdx) {
+    if (this.snapTimer) {
+      clearTimeout(this.snapTimer);
+      this.snapTimer = null;
+    }
+
+    this.trackIndex = tIdx;
+    this.realIndex = ((tIdx - this.cloneCount) % this.count + this.count) % this.count;
+    this.isAnimating = true;
+
+    this.track.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+    this.track.style.transform = `translate3d(${this.getTranslateX(tIdx)}px, 0, 0)`;
+    this.setActiveSlide(tIdx, false);
+    this.onChange?.(this.realIndex);
+
+    this.snapTimer = setTimeout(() => this.settleLoop(), 340);
+  }
+
+  settleLoop() {
+    if (this.snapTimer) {
+      clearTimeout(this.snapTimer);
+      this.snapTimer = null;
+    }
+    this.isAnimating = false;
+    if (this.count <= 1) return;
+
+    if (this.trackIndex < this.cloneCount || this.trackIndex >= this.cloneCount + this.count) {
+      this.jumpTo(this.realIndex + this.cloneCount);
+    }
+  }
+
+  goTo(realIdx) {
+    if (this.count <= 1) return;
+    const normalized = ((realIdx % this.count) + this.count) % this.count;
+    if (normalized === this.realIndex && !this.isAnimating) return;
+    this.settleLoop();
+    this.animateTo(normalized + this.cloneCount);
+  }
+
+  bindEvents() {
+    this.track.addEventListener('transitionend', (e) => {
+      if (e.target === this.track && e.propertyName === 'transform') {
+        this.settleLoop();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      this.jumpTo(this.realIndex + this.cloneCount);
+    }, { passive: true });
+
+    if (this.count <= 1) return;
+
+    let startX = 0;
+    let startY = 0;
+    let currentDx = 0;
+    let isHorizontal = null;
+    let baseTranslate = 0;
+
+    this.viewport.addEventListener('touchstart', (e) => {
+      this.settleLoop();
+      const touch = e.changedTouches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      currentDx = 0;
+      isHorizontal = null;
+      baseTranslate = this.getTranslateX(this.trackIndex);
+      this.track.style.transition = 'none';
+    }, { passive: true });
+
+    this.viewport.addEventListener('touchmove', (e) => {
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (isHorizontal === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        isHorizontal = Math.abs(dx) > Math.abs(dy);
+      }
+
+      if (!isHorizontal) return;
+      e.preventDefault();
+
+      const { step } = this.getMetrics();
+      currentDx = Math.max(-step, Math.min(step, dx));
+      this.track.style.transform = `translate3d(${baseTranslate + currentDx}px, 0, 0)`;
+    }, { passive: false });
+
+    const onTouchEnd = () => {
+      if (!isHorizontal) return;
+      const { step } = this.getMetrics();
+      const threshold = Math.min(48, step * 0.18);
+
+      if (currentDx < -threshold) {
+        this.animateTo(this.trackIndex + 1);
+      } else if (currentDx > threshold) {
+        this.animateTo(this.trackIndex - 1);
+      } else {
+        this.animateTo(this.trackIndex);
+      }
+      isHorizontal = null;
+    };
+
+    this.viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+    this.viewport.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  }
+}
+
 class ProductGallery extends HTMLElement {
   connectedCallback() {
     this.thumbs = Array.from(this.querySelectorAll('[data-thumb-index]'));
     this.mainImg = this.querySelector('[data-main-image]');
+    this.featuredMedia = this.querySelector('[data-featured-media]');
+    this.currentIndex = Math.max(0, this.thumbs.findIndex(t => t.classList.contains('is-active')));
+
     this.thumbs.forEach(thumb => {
       thumb.addEventListener('click', () => this.selectThumb(thumb));
       thumb.addEventListener('keydown', (e) => {
@@ -516,6 +739,8 @@ class ProductGallery extends HTMLElement {
         }
       });
     });
+
+    this.initMobileCarousel();
 
     const samplePicker = this.querySelector('[data-sample-variant-picker]');
     if (samplePicker) {
@@ -529,7 +754,51 @@ class ProductGallery extends HTMLElement {
     }
   }
 
-  selectThumb(thumb) {
+  initMobileCarousel() {
+    if (!this.featuredMedia || !this.thumbs.length) return;
+
+    const viewport = document.createElement('div');
+    viewport.className = 'product-purchase__mobile-viewport';
+
+    const track = document.createElement('div');
+    track.className = 'product-purchase__mobile-track';
+
+    const slides = this.thumbs.map((thumb, i) => {
+      const slide = document.createElement('div');
+      slide.className = 'product-purchase__mobile-slide';
+      const img = document.createElement('img');
+      img.className = 'product-purchase__mobile-slide-img';
+      img.src = thumb.dataset.fullSrc || thumb.querySelector('img')?.src || '';
+      img.alt = thumb.querySelector('img')?.alt || `Product image ${i + 1}`;
+      img.decoding = 'async';
+      img.loading = i === this.currentIndex ? 'eager' : 'lazy';
+      slide.appendChild(img);
+      track.appendChild(slide);
+      return slide;
+    });
+
+    viewport.appendChild(track);
+    this.featuredMedia.appendChild(viewport);
+
+    this.mobileCarousel = new InfiniteSwipeTrack({
+      viewport,
+      track,
+      slides,
+      cloneCount: 2,
+      slideRatio: 0.8,
+      gap: 6,
+      initialIndex: this.currentIndex,
+      onChange: (index) => {
+        this.syncThumbState(this.thumbs[index]);
+      }
+    });
+  }
+
+  syncThumbState(thumb) {
+    if (!thumb) return;
+    const idx = this.thumbs.indexOf(thumb);
+    if (idx !== -1) this.currentIndex = idx;
+
     this.thumbs.forEach(t => {
       t.classList.remove('is-active');
       t.setAttribute('aria-selected', 'false');
@@ -540,6 +809,14 @@ class ProductGallery extends HTMLElement {
     if (fullSrc && this.mainImg) {
       this.mainImg.src = fullSrc;
       this.mainImg.srcset = '';
+    }
+  }
+
+  selectThumb(thumb) {
+    if (!thumb) return;
+    this.syncThumbState(thumb);
+    if (this.mobileCarousel) {
+      this.mobileCarousel.goTo(this.currentIndex);
     }
   }
 }
@@ -599,11 +876,11 @@ class CampaignGallery extends HTMLElement {
       });
 
       stackBtns.forEach((b, i) => {
-        if (i === closestIndex) {
-          b.classList.add('is-active');
-        } else {
-          b.classList.remove('is-active');
-        }
+        b.classList.toggle('is-active', i === closestIndex);
+      });
+
+      scrollItems.forEach((item, i) => {
+        item.classList.toggle('is-active', i === closestIndex);
       });
     };
 
@@ -636,28 +913,220 @@ class CampaignGallery extends HTMLElement {
   }
 
   initMobile() {
+    const mobileStage = this.querySelector('.campaign-gallery__mobile-stage');
     const mobileTabs = Array.from(this.querySelectorAll('[data-mobile-tab]'));
+    const mobileTabsWrap = this.querySelector('.campaign-gallery__mobile-tabs');
     const mobileSlides = Array.from(this.querySelectorAll('[data-mobile-slide]'));
-    if (!mobileTabs.length || !mobileSlides.length) return;
+    if (!mobileStage || !mobileTabs.length || !mobileSlides.length) return;
+
+    const track = document.createElement('div');
+    track.className = 'campaign-gallery__mobile-track';
+    mobileSlides.forEach(slide => track.appendChild(slide));
+    mobileStage.appendChild(track);
+
+    const setActiveTab = (index) => {
+      mobileTabs.forEach((t, i) => {
+        const isActive = i === index;
+        t.classList.toggle('is-active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+
+      const activeTab = mobileTabs[index];
+      if (mobileTabsWrap && activeTab && mobileTabsWrap.scrollWidth > mobileTabsWrap.clientWidth) {
+        const targetLeft = activeTab.offsetLeft - (mobileTabsWrap.clientWidth - activeTab.clientWidth) / 2;
+        mobileTabsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
+    };
+
+    const carousel = new InfiniteSwipeTrack({
+      viewport: mobileStage,
+      track,
+      slides: mobileSlides,
+      cloneCount: 1,
+      slideRatio: 1,
+      gap: 0,
+      initialIndex: 0,
+      onChange: setActiveTab
+    });
 
     mobileTabs.forEach((tab, index) => {
       tab.addEventListener('click', () => {
-        mobileTabs.forEach(t => {
-          t.classList.remove('is-active');
-          t.setAttribute('aria-selected', 'false');
-        });
-        mobileSlides.forEach(s => s.classList.remove('is-active'));
-
-        tab.classList.add('is-active');
-        tab.setAttribute('aria-selected', 'true');
-        if (mobileSlides[index]) {
-          mobileSlides[index].classList.add('is-active');
-        }
+        setActiveTab(index);
+        carousel.goTo(index);
       });
     });
   }
 }
 customElements.define('campaign-gallery', CampaignGallery);
+
+
+class HomeProductSlider extends HTMLElement {
+  connectedCallback() {
+    const viewport = this.querySelector('[data-slider-viewport]');
+    const track = this.querySelector('[data-slider-track]');
+    const slides = Array.from(this.querySelectorAll('[data-slider-slide]'));
+    const thumbs = Array.from(this.querySelectorAll('[data-slider-thumb]'));
+    if (!viewport || !track || !slides.length) return;
+
+    const initialIndex = parseInt(this.dataset.initialIndex || '0', 10);
+
+    const setActiveThumb = (index) => {
+      thumbs.forEach((thumb, i) => {
+        const isActive = i === index;
+        thumb.classList.toggle('is-active', isActive);
+        thumb.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    };
+
+    const carousel = new InfiniteSwipeTrack({
+      viewport,
+      track,
+      slides,
+      cloneCount: 2,
+      slideWidth: (vw) => (window.innerWidth <= 767 ? vw : 360),
+      gap: 4,
+      initialIndex,
+      onChange: setActiveThumb
+    });
+
+    thumbs.forEach((thumb, index) => {
+      thumb.addEventListener('click', () => {
+        setActiveThumb(index);
+        carousel.goTo(index);
+      });
+    });
+
+    track.addEventListener('click', (e) => {
+      const slide = e.target.closest('[data-slider-slide]');
+      if (!slide) return;
+      const idx = parseInt(slide.dataset.slideIndex, 10);
+      if (!Number.isNaN(idx) && idx !== carousel.realIndex) {
+        setActiveThumb(idx);
+        carousel.goTo(idx);
+      }
+    });
+  }
+}
+customElements.define('home-product-slider', HomeProductSlider);
+
+
+class HomeFeaturedGallery extends HTMLElement {
+  connectedCallback() {
+    this.initDesktopGallery();
+    this.initMobileGallery();
+    this.initSamplePicker();
+  }
+
+  initSamplePicker() {
+    const samplePicker = this.querySelector('[data-sample-variant-picker]');
+    if (!samplePicker) return;
+    samplePicker.querySelectorAll('[data-option-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.optionGroup;
+        samplePicker.querySelectorAll(`[data-option-group="${group}"]`).forEach(b => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+      });
+    });
+  }
+
+  initDesktopGallery() {
+    const scrollItems = Array.from(this.querySelectorAll('[data-scroll-item]'));
+    if (!scrollItems.length) return;
+
+    const updateActiveItem = () => {
+      if (window.innerWidth <= 767) return;
+      const vh = window.innerHeight;
+      let closestIndex = 0;
+      let minDistance = Infinity;
+
+      scrollItems.forEach((item, index) => {
+        const rect = item.getBoundingClientRect();
+        const dist = Math.abs(rect.top + rect.height / 2 - vh / 2);
+        if (dist < minDistance) {
+          minDistance = dist;
+          closestIndex = index;
+        }
+      });
+
+      scrollItems.forEach((item, i) => {
+        item.classList.toggle('is-active', i === closestIndex);
+      });
+    };
+
+    let ticking = false;
+    const onScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          updateActiveItem();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          window.addEventListener('scroll', onScroll, { passive: true });
+          window.addEventListener('resize', onScroll, { passive: true });
+          updateActiveItem();
+        } else {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+        }
+      });
+    }, { rootMargin: '300px 0px' });
+
+    observer.observe(this);
+    updateActiveItem();
+  }
+
+  initMobileGallery() {
+    const mobileStage = this.querySelector('.home-featured__mobile-stage');
+    const mobileTabs = Array.from(this.querySelectorAll('[data-mobile-tab]'));
+    const mobileTabsWrap = this.querySelector('.home-featured__mobile-tabs');
+    const mobileSlides = Array.from(this.querySelectorAll('[data-mobile-slide]'));
+    if (!mobileStage || !mobileTabs.length || !mobileSlides.length) return;
+
+    const track = document.createElement('div');
+    track.className = 'home-featured__mobile-track';
+    mobileSlides.forEach(slide => track.appendChild(slide));
+    mobileStage.appendChild(track);
+
+    const setActiveTab = (index) => {
+      mobileTabs.forEach((t, i) => {
+        const isActive = i === index;
+        t.classList.toggle('is-active', isActive);
+        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+
+      const activeTab = mobileTabs[index];
+      if (mobileTabsWrap && activeTab && mobileTabsWrap.scrollWidth > mobileTabsWrap.clientWidth) {
+        const targetLeft = activeTab.offsetLeft - (mobileTabsWrap.clientWidth - activeTab.clientWidth) / 2;
+        mobileTabsWrap.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
+    };
+
+    const carousel = new InfiniteSwipeTrack({
+      viewport: mobileStage,
+      track,
+      slides: mobileSlides,
+      cloneCount: 1,
+      slideRatio: 1,
+      gap: 0,
+      initialIndex: 0,
+      onChange: setActiveTab
+    });
+
+    mobileTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        setActiveTab(index);
+        carousel.goTo(index);
+      });
+    });
+  }
+}
+customElements.define('home-featured-gallery', HomeFeaturedGallery);
 
 
 /**
@@ -706,21 +1175,17 @@ class HeroSection extends HTMLElement {
     this.addEventListener('pointerenter', () => this.stopAutoplay());
     this.addEventListener('pointerleave', () => this.startAutoplay());
 
-    let touchStartX = 0;
-    let touchEndX = 0;
-    this.addEventListener('touchstart', (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-    }, { passive: true });
-    this.addEventListener('touchend', (e) => {
-      touchEndX = e.changedTouches[0].screenX;
-      if (touchStartX - touchEndX > 50) {
+    attachHorizontalSwipe(this, {
+      threshold: 50,
+      onNext: () => {
         this.nextSlide();
         this.resetAutoplay();
-      } else if (touchEndX - touchStartX > 50) {
+      },
+      onPrev: () => {
         this.prevSlide();
         this.resetAutoplay();
       }
-    }, { passive: true });
+    });
 
     this.startAutoplay();
   }
@@ -808,6 +1273,127 @@ class HeroSection extends HTMLElement {
   }
 }
 customElements.define('hero-section', HeroSection);
+
+/**
+ * Home Story Showcase Custom Element (Full-screen Story Frame Switcher)
+ */
+class HomeStoryShowcase extends HTMLElement {
+  constructor() {
+    super();
+    this.slides = Array.from(this.querySelectorAll('[data-story-slide]'));
+    this.thumbs = Array.from(this.querySelectorAll('[data-story-thumb]'));
+    this.speed = parseInt(this.dataset.autoplaySpeed, 10) || 0;
+    this.currentIndex = 0;
+    this.timer = null;
+  }
+
+  connectedCallback() {
+    this.thumbs.forEach((thumb, idx) => {
+      thumb.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.goToSlide(idx);
+        this.resetAutoplay();
+      });
+
+      thumb.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          const nextIdx = (idx + 1) % this.thumbs.length;
+          this.goToSlide(nextIdx);
+          this.thumbs[nextIdx]?.focus();
+          this.resetAutoplay();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prevIdx = (idx - 1 + this.thumbs.length) % this.thumbs.length;
+          this.goToSlide(prevIdx);
+          this.thumbs[prevIdx]?.focus();
+          this.resetAutoplay();
+        }
+      });
+    });
+
+    if (this.speed > 0) {
+      this.addEventListener('pointerenter', () => this.stopAutoplay());
+      this.addEventListener('pointerleave', () => this.startAutoplay());
+    }
+
+    attachHorizontalSwipe(this, {
+      threshold: 50,
+      onNext: () => {
+        this.nextSlide();
+        this.resetAutoplay();
+      },
+      onPrev: () => {
+        this.prevSlide();
+        this.resetAutoplay();
+      }
+    });
+
+    this.startAutoplay();
+  }
+
+  goToSlide(index) {
+    if (index === this.currentIndex || index < 0 || index >= this.slides.length) return;
+
+    const prevSlide = this.slides[this.currentIndex];
+    const prevThumb = this.thumbs[this.currentIndex];
+    if (prevSlide) {
+      prevSlide.classList.remove('is-active');
+      prevSlide.setAttribute('aria-hidden', 'true');
+    }
+    if (prevThumb) {
+      prevThumb.classList.remove('is-active');
+      prevThumb.setAttribute('aria-selected', 'false');
+    }
+
+    this.currentIndex = index;
+
+    const nextSlide = this.slides[this.currentIndex];
+    const nextThumb = this.thumbs[this.currentIndex];
+    if (nextSlide) {
+      nextSlide.classList.add('is-active');
+      nextSlide.setAttribute('aria-hidden', 'false');
+    }
+    if (nextThumb) {
+      nextThumb.classList.add('is-active');
+      nextThumb.setAttribute('aria-selected', 'true');
+    }
+  }
+
+  nextSlide() {
+    if (this.slides.length <= 1) return;
+    this.goToSlide((this.currentIndex + 1) % this.slides.length);
+  }
+
+  prevSlide() {
+    if (this.slides.length <= 1) return;
+    this.goToSlide((this.currentIndex - 1 + this.slides.length) % this.slides.length);
+  }
+
+  startAutoplay() {
+    this.stopAutoplay();
+    if (this.slides.length > 1 && this.speed > 0) {
+      this.timer = setInterval(() => this.nextSlide(), this.speed);
+    }
+  }
+
+  stopAutoplay() {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  resetAutoplay() {
+    this.stopAutoplay();
+    this.startAutoplay();
+  }
+
+  disconnectedCallback() {
+    this.stopAutoplay();
+  }
+}
+customElements.define('home-story-showcase', HomeStoryShowcase);
 
 const initHeaderNav = () => {
   const header = document.querySelector('.site-header');

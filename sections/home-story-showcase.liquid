@@ -1,0 +1,291 @@
+{% liquid
+  assign button_label = section.settings.button_label | default: 'Discover Our Story'
+  assign button_url = section.settings.button_url | default: '/pages/story'
+  assign autoplay_ms = section.settings.autoplay_speed | default: 0 | times: 1000
+  assign slide_blocks = section.blocks | where: 'type', 'slide'
+  assign fallback_assets = 'campaign-editorial-1.jpg,campaign-editorial-2.jpg,campaign-editorial-3.jpg,faq-campaign-image.jpg' | split: ','
+  assign total_slides = slide_blocks.size
+  if total_slides == 0
+    assign total_slides = 4
+  endif
+%}
+
+<div
+  class="home-story"
+  data-header-color="light"
+  aria-label="{{ section.settings.aria_label | default: 'Brand Story Showcase' | escape }}"
+>
+  <home-story-showcase
+    class="home-story__container"
+    data-autoplay-speed="{{ autoplay_ms }}"
+    aria-roledescription="carousel"
+    aria-label="{{ section.settings.aria_label | default: 'Brand Story Gallery' | escape }}"
+  >
+    <div class="home-story__slides" aria-live="polite">
+      {% if slide_blocks.size > 0 %}
+        {% for block in slide_blocks %}
+          {% liquid
+            assign fallback_idx = forloop.index0 | modulo: 4
+            assign fallback_asset = fallback_assets[fallback_idx]
+            assign desktop_img = block.settings.image
+            assign mobile_img = block.settings.mobile_image | default: desktop_img
+            assign slide_alt = block.settings.alt | default: 'halfholy story'
+            assign is_active = false
+            assign img_loading = 'lazy'
+            assign img_fetchpriority = 'auto'
+            if forloop.first
+              assign is_active = true
+              assign img_loading = 'eager'
+              assign img_fetchpriority = 'high'
+            endif
+          %}
+          <div
+            class="home-story__slide {% if is_active %}is-active{% endif %}"
+            data-story-slide
+            data-slide-index="{{ forloop.index0 }}"
+            aria-hidden="{% if is_active %}false{% else %}true{% endif %}"
+            {{ block.shopify_attributes }}
+          >
+            {% if desktop_img != blank %}
+              <picture class="home-story__picture">
+                {% if mobile_img != blank and mobile_img != desktop_img %}
+                  <source
+                    media="(max-width: 767px)"
+                    srcset="
+                      {{ mobile_img | image_url: width: 750 }} 750w,
+                      {{ mobile_img | image_url: width: 1125 }} 1125w,
+                      {{ mobile_img | image_url: width: 1500 }} 1500w
+                    "
+                    sizes="100vw"
+                  >
+                {% endif %}
+                {{
+                  desktop_img
+                  | image_url: width: 2400
+                  | image_tag:
+                    class: 'home-story__img',
+                    loading: img_loading,
+                    fetchpriority: img_fetchpriority,
+                    decoding: 'async',
+                    widths: '600, 900, 1400, 1800, 2400',
+                    sizes: '100vw',
+                    alt: slide_alt
+                }}
+              </picture>
+            {% else %}
+              <img
+                src="{{ fallback_asset | asset_url }}"
+                alt="{{ slide_alt | escape }}"
+                class="home-story__img"
+                loading="{{ img_loading }}"
+                {% if is_active %}fetchpriority="high"{% endif %}
+                decoding="async"
+                width="1512"
+                height="982"
+              >
+            {% endif %}
+          </div>
+        {% endfor %}
+      {% else %}
+        {% for asset_name in fallback_assets %}
+          {% liquid
+            assign is_active = false
+            assign img_loading = 'lazy'
+            if forloop.first
+              assign is_active = true
+              assign img_loading = 'eager'
+            endif
+          %}
+          <div
+            class="home-story__slide {% if is_active %}is-active{% endif %}"
+            data-story-slide
+            data-slide-index="{{ forloop.index0 }}"
+            aria-hidden="{% if is_active %}false{% else %}true{% endif %}"
+          >
+            <img
+              src="{{ asset_name | asset_url }}"
+              alt="halfholy story {{ forloop.index }}"
+              class="home-story__img"
+              loading="{{ img_loading }}"
+              {% if is_active %}fetchpriority="high"{% endif %}
+              decoding="async"
+              width="1512"
+              height="982"
+            >
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {% if total_slides > 1 %}
+      <div
+        class="home-story__thumbnails"
+        role="tablist"
+        aria-label="Story frame selectors"
+      >
+        {% if slide_blocks.size > 0 %}
+          {% for block in slide_blocks %}
+            {% liquid
+              assign fallback_idx = forloop.index0 | modulo: 4
+              assign fallback_asset = fallback_assets[fallback_idx]
+              assign thumb_img = block.settings.thumbnail | default: block.settings.image
+              assign slide_alt = block.settings.alt | default: 'Story frame'
+              assign is_active = false
+              if forloop.first
+                assign is_active = true
+              endif
+            %}
+            <button
+              type="button"
+              class="home-story__thumb {% if is_active %}is-active{% endif %}"
+              data-story-thumb
+              data-thumb-index="{{ forloop.index0 }}"
+              role="tab"
+              aria-selected="{% if is_active %}true{% else %}false{% endif %}"
+              aria-label="View story frame {{ forloop.index }}: {{ slide_alt | escape }}"
+            >
+              {% if thumb_img != blank %}
+                {{
+                  thumb_img
+                  | image_url: width: 320
+                  | image_tag:
+                    class: 'home-story__thumb-img',
+                    loading: 'eager',
+                    decoding: 'async',
+                    alt: slide_alt
+                }}
+              {% else %}
+                <img
+                  src="{{ fallback_asset | asset_url }}"
+                  alt="{{ slide_alt | escape }}"
+                  class="home-story__thumb-img"
+                  width="120"
+                  height="80"
+                  loading="eager"
+                  decoding="async"
+                >
+              {% endif %}
+            </button>
+          {% endfor %}
+        {% else %}
+          {% for asset_name in fallback_assets %}
+            {% liquid
+              assign is_active = false
+              if forloop.first
+                assign is_active = true
+              endif
+            %}
+            <button
+              type="button"
+              class="home-story__thumb {% if is_active %}is-active{% endif %}"
+              data-story-thumb
+              data-thumb-index="{{ forloop.index0 }}"
+              role="tab"
+              aria-selected="{% if is_active %}true{% else %}false{% endif %}"
+              aria-label="View story frame {{ forloop.index }}"
+            >
+              <img
+                src="{{ asset_name | asset_url }}"
+                alt="halfholy story frame {{ forloop.index }}"
+                class="home-story__thumb-img"
+                width="120"
+                height="80"
+                loading="eager"
+                decoding="async"
+              >
+            </button>
+          {% endfor %}
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if button_label != blank %}
+      <div class="home-story__cta">
+        <a
+          href="{{ button_url | default: '/pages/story' }}"
+          class="btn btn--primary home-story__btn"
+        >
+          {{ button_label }}
+        </a>
+      </div>
+    {% endif %}
+  </home-story-showcase>
+</div>
+
+{% schema %}
+{
+  "name": "Home Story Showcase",
+  "tag": "section",
+  "class": "section-home-story",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button Label",
+      "default": "Discover Our Story"
+    },
+    {
+      "type": "url",
+      "id": "button_url",
+      "label": "Button Link"
+    },
+    {
+      "type": "range",
+      "id": "autoplay_speed",
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "unit": "s",
+      "label": "Auto-switch Duration (0 = manual)",
+      "default": 0
+    },
+    {
+      "type": "text",
+      "id": "aria_label",
+      "label": "Accessible Section Label",
+      "default": "Brand Story Showcase"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Story Slide",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Desktop / Main Image"
+        },
+        {
+          "type": "image_picker",
+          "id": "mobile_image",
+          "label": "Mobile Image (Optional)"
+        },
+        {
+          "type": "image_picker",
+          "id": "thumbnail",
+          "label": "Thumbnail Image (Optional)"
+        },
+        {
+          "type": "text",
+          "id": "alt",
+          "label": "Image Alt Text",
+          "default": "halfholy story"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Home Story Showcase",
+      "blocks": [
+        { "type": "slide" },
+        { "type": "slide" },
+        { "type": "slide" },
+        { "type": "slide" }
+      ]
+    }
+  ]
+}
+{% endschema %}

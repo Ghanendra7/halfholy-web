@@ -7,13 +7,45 @@
         "autoplay_speed": 4
       }
     },
-    "dummy_white": {
-      "type": "dummy-white-section",
+    "featured_product": {
+      "type": "home-featured-product",
       "settings": {}
+    },
+    "story_showcase": {
+      "type": "home-story-showcase",
+      "blocks": {
+        "slide_1": {
+          "type": "slide",
+          "settings": {}
+        },
+        "slide_2": {
+          "type": "slide",
+          "settings": {}
+        },
+        "slide_3": {
+          "type": "slide",
+          "settings": {}
+        },
+        "slide_4": {
+          "type": "slide",
+          "settings": {}
+        }
+      },
+      "block_order": [
+        "slide_1",
+        "slide_2",
+        "slide_3",
+        "slide_4"
+      ],
+      "settings": {
+        "button_label": "Discover Our Story",
+        "button_url": "/pages/story"
+      }
     }
   },
   "order": [
     "hero",
-    "dummy_white"
+    "featured_product",
+    "story_showcase"
   ]
 }

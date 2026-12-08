@@ -8,7 +8,7 @@
   endif
 %}
 
-<section class="campaign-gallery hairline-t" data-editorial-gallery>
+<section class="campaign-gallery" data-editorial-gallery>
   <campaign-gallery class="campaign-gallery__container">
     
     <div class="campaign-gallery__sticky-col">
@@ -25,6 +25,7 @@
               aria-label="Scroll to campaign image {{ forloop.index }}"
             >
               {{ img | image_url: width: 300 | image_tag: class: 'campaign-gallery__stack-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+              {{ img | image_url: width: 300 | image_tag: class: 'campaign-gallery__stack-img campaign-gallery__stack-img--color', loading: 'lazy', decoding: 'async', alt: '', aria-hidden: true }}
             </button>
           {% endfor %}
         {% else %}
@@ -36,6 +37,7 @@
             aria-label="Scroll to campaign image 1"
           >
             <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="{{ product.title }} campaign 1" class="campaign-gallery__stack-img" width="122" height="82" loading="lazy" decoding="async">
+            <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__stack-img campaign-gallery__stack-img--color" width="122" height="82" loading="lazy" decoding="async">
           </button>
           <button 
             type="button" 
@@ -45,6 +47,7 @@
             aria-label="Scroll to campaign image 2"
           >
             <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="{{ product.title }} campaign 2" class="campaign-gallery__stack-img" width="122" height="82" loading="lazy" decoding="async">
+            <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__stack-img campaign-gallery__stack-img--color" width="122" height="82" loading="lazy" decoding="async">
           </button>
           <button 
             type="button" 
@@ -54,6 +57,7 @@
             aria-label="Scroll to campaign image 3"
           >
             <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="{{ product.title }} campaign 3" class="campaign-gallery__stack-img" width="122" height="82" loading="lazy" decoding="async">
+            <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__stack-img campaign-gallery__stack-img--color" width="122" height="82" loading="lazy" decoding="async">
           </button>
         {% endif %}
       </div>
@@ -66,19 +70,23 @@
     <div class="campaign-gallery__scroll-col">
       {% if has_meta_images %}
         {% for img in editorial_images limit: 6 %}
-          <div class="campaign-gallery__scroll-item" data-scroll-item data-scroll-index="{{ forloop.index0 }}">
+          <div class="campaign-gallery__scroll-item {% if forloop.first %}is-active{% endif %}" data-scroll-item data-scroll-index="{{ forloop.index0 }}">
             {{ img | image_url: width: 1600 | image_tag: class: 'campaign-gallery__scroll-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+            {{ img | image_url: width: 1600 | image_tag: class: 'campaign-gallery__scroll-img campaign-gallery__scroll-img--color', loading: 'lazy', decoding: 'async', alt: '', aria-hidden: true }}
           </div>
         {% endfor %}
       {% else %}
-        <div class="campaign-gallery__scroll-item" data-scroll-item data-scroll-index="0">
+        <div class="campaign-gallery__scroll-item is-active" data-scroll-item data-scroll-index="0">
           <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="{{ product.title }} campaign 1" class="campaign-gallery__scroll-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__scroll-img campaign-gallery__scroll-img--color" width="756" height="820" loading="lazy" decoding="async">
         </div>
         <div class="campaign-gallery__scroll-item" data-scroll-item data-scroll-index="1">
           <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="{{ product.title }} campaign 2" class="campaign-gallery__scroll-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__scroll-img campaign-gallery__scroll-img--color" width="756" height="820" loading="lazy" decoding="async">
         </div>
         <div class="campaign-gallery__scroll-item" data-scroll-item data-scroll-index="2">
           <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="{{ product.title }} campaign 3" class="campaign-gallery__scroll-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="" aria-hidden="true" class="campaign-gallery__scroll-img campaign-gallery__scroll-img--color" width="756" height="820" loading="lazy" decoding="async">
         </div>
       {% endif %}
     </div>

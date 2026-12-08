@@ -1,0 +1,26 @@
+{%- comment -%}
+  Global SVG Filter Definitions
+  Rendered once in layout/theme.liquid so CSS `filter: var(--filter-solarize)`
+  and `.filter-solarize` work across all pages and sections.
+{%- endcomment -%}
+<svg
+  aria-hidden="true"
+  focusable="false"
+  style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;"
+>
+  <defs>
+    <filter id="solarize" color-interpolation-filters="sRGB">
+      <feColorMatrix type="saturate" values="0" result="gray" />
+      <feComponentTransfer in="gray" result="colored">
+        <feFuncR type="table" tableValues="0.64 0.49 0.9 1 1 1 1 1 1 1 1" />
+        <feFuncG type="table" tableValues="0.64 0.49 0.9 1 1 1 1 1 1 1 1" />
+        <feFuncB type="table" tableValues="0.64 0.49 0.9 1 1 1 1 1 1 1 1" />
+      </feComponentTransfer>
+      <feColorMatrix type="luminanceToAlpha" in="gray" result="luma" />
+      <feComponentTransfer in="luma" result="alphaMask">
+        <feFuncA type="table" tableValues="1 1 0.4 0 0 0 0 0 0 0 0" />
+      </feComponentTransfer>
+      <feComposite in="colored" in2="alphaMask" operator="in" />
+    </filter>
+  </defs>
+</svg>

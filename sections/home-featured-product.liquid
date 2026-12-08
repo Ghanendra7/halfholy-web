@@ -1,0 +1,493 @@
+{% liquid
+  assign product = section.settings.product
+  if product == blank
+    assign product = all_products['holy-balm'] | default: collections.all.products.first
+  endif
+
+  assign current_variant = product.selected_or_first_available_variant
+  assign has_real_media = false
+  if product != blank and product.media.size > 0
+    assign has_real_media = true
+  endif
+
+  if product != blank
+    assign raw_price = current_variant.price | money_without_trailing_zeros | remove: '$' | remove: '£' | remove: '€' | strip
+    assign currency_code = cart.currency.iso_code | default: 'USD'
+  else
+    assign raw_price = '50.00'
+    assign currency_code = 'USD'
+  endif
+
+  assign has_selling_plans = false
+  assign default_selling_plan = null
+  if product != blank and product.selling_plan_groups.size > 0
+    assign has_selling_plans = true
+    assign default_selling_plan_group = product.selling_plan_groups[0]
+    assign default_selling_plan = default_selling_plan_group.selling_plans[0]
+  elsif product == blank
+    assign has_selling_plans = true
+  endif
+
+  assign editorial_images = product.metafields.custom.gallery.value | default: product.metafields.custom.editorial_gallery.value
+  assign has_meta_images = false
+  if editorial_images != blank and editorial_images.size > 0
+    assign has_meta_images = true
+  endif
+
+  assign one_time_label = section.settings.one_time_label | default: '+ Add to Cart'
+  assign story_text = section.settings.story_text
+  assign story_btn_label = section.settings.story_button_label | default: 'View Story'
+  assign story_btn_url = section.settings.story_button_url | default: '/pages/story'
+  assign caption_line_1 = section.settings.caption_line_1
+  assign caption_line_2 = section.settings.caption_line_2
+%}
+
+<section class="home-featured" id="shopify-section-{{ section.id }}" data-home-featured-section>
+  <home-featured-gallery class="home-featured__wrapper">
+    <div class="home-featured__top">
+      <div class="home-featured__left-sticky">
+      <div class="home-featured__details-wrap">
+        <div class="product-purchase__details home-featured__details">
+          <div class="product-purchase__category p1">
+            {{ product.type | default: 'Lip Products' }}
+          </div>
+
+          <h2 class="product-purchase__title t1">
+            <a href="{{ product.url | default: routes.all_products_collection_url }}">
+              {{ product.title | default: 'Holy Balm' }}
+            </a>
+          </h2>
+
+          <div class="product-purchase__price t2" data-product-price>
+            <span class="product-purchase__price-amount">{{ raw_price }}</span>
+            <span class="product-purchase__currency t4">{{ currency_code }}</span>
+          </div>
+
+          <div class="product-purchase__description p1">
+            {% if product.description != blank %}
+              {{ product.description }}
+            {% else %}
+              <p>
+                A conditioning lip balm with [peppermint], housed in a [machined aluminum] case designed to be
+                carried and kept. It goes on clear, leaves a soft finish, and gives a cool tingle on contact. Keep
+                it in a pocket, a bag, or on the nightstand.
+              </p>
+            {% endif %}
+          </div>
+
+          {% assign ingredients_data = product.metafields.custom.ingredients.value
+            | default: product.metafields.custom.ingredients
+            | default: product.metafields.custom.specifications.value
+            | default: product.metafields.custom.specifications
+          %}
+          <div class="product-purchase__ingredients t6">
+            {% if ingredients_data != blank %}
+              {{ ingredients_data | newline_to_br }}
+            {% else %}
+              <span>Ceramide NP</span>
+              <span>Squalane, Butryospermum Parkii</span>
+              <span>Shea Butter</span>
+              <span>Bis-Diglyceryl Polyacyladipate-2</span>
+              <span>Ricinus Communis Seed Oil</span>
+              <span>Butyrospermum Parkii Butter</span>
+            {% endif %}
+          </div>
+
+          <div class="product-purchase__variant-picker">
+            {% if product != blank and product.variants.size > 1 %}
+              <variant-selector data-url="{{ product.url }}" class="product-purchase__options">
+                {% for option in product.options_with_values %}
+                  {% assign option_name_downcase = option.name | downcase %}
+                  <fieldset class="product-purchase__option-group">
+                    <legend class="product-purchase__option-label t2">{{ option.name }}</legend>
+                    <div class="product-purchase__option-values {% if option_name_downcase == 'size' %}product-purchase__option-values--size{% endif %}">
+                      {% for value in option.values %}
+                        <label class="product-purchase__option-item">
+                          <input
+                            type="radio"
+                            name="home-{{ option.name }}"
+                            value="{{ value | escape }}"
+                            class="product-purchase__option-input"
+                            {% if option.selected_value == value %}
+                              checked
+                            {% endif %}
+                          >
+                          {% if option_name_downcase == 'size' %}
+                            <span class="btn btn--chip btn--box product-purchase__box">{{ value }}</span>
+                          {% else %}
+                            <span class="btn btn--chip product-purchase__pill">{{ value }}</span>
+                          {% endif %}
+                        </label>
+                      {% endfor %}
+                    </div>
+                  </fieldset>
+                {% endfor %}
+                <script type="application/json">
+                  {{ product.variants | json }}
+                </script>
+              </variant-selector>
+            {% else %}
+              <div class="product-purchase__options" data-sample-variant-picker>
+                <div class="product-purchase__option-group">
+                  <span class="product-purchase__option-label t2">Color</span>
+                  <div class="product-purchase__option-values">
+                    <button type="button" class="btn btn--chip product-purchase__pill" data-option-group="color" data-option-val="Burgundy">Burgundy</button>
+                    <button type="button" class="btn btn--chip product-purchase__pill is-selected" data-option-group="color" data-option-val="Purple">Purple</button>
+                    <button type="button" class="btn btn--chip product-purchase__pill" data-option-group="color" data-option-val="Grey">Grey</button>
+                  </div>
+                </div>
+                <div class="product-purchase__option-group">
+                  <span class="product-purchase__option-label t2">Size</span>
+                  <div class="product-purchase__option-values product-purchase__option-values--size">
+                    <button type="button" class="btn btn--chip btn--box product-purchase__box" data-option-group="size" data-option-val="S">S</button>
+                    <button type="button" class="btn btn--chip btn--box product-purchase__box is-selected" data-option-group="size" data-option-val="M">M</button>
+                    <button type="button" class="btn btn--chip btn--box product-purchase__box" data-option-group="size" data-option-val="L">L</button>
+                    <button type="button" class="btn btn--chip btn--box product-purchase__box" data-option-group="size" data-option-val="XL">XL</button>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="product-purchase__buy-buttons">
+            <product-form class="product-purchase__form-wrap">
+              {% if product != blank %}
+                {% form 'product', product, id: 'home-featured-product-form', class: 'product-purchase__form' %}
+                  <input type="hidden" name="id" value="{{ current_variant.id }}">
+                  <input
+                    type="hidden"
+                    name="selling_plan"
+                    value="{% if has_selling_plans and default_selling_plan %}{{ default_selling_plan.id }}{% endif %}"
+                    data-selling-plan-input
+                  >
+
+                  {% assign is_available = current_variant.available %}
+                  {% if is_available == null %}
+                    {% assign is_available = true %}
+                  {% endif %}
+
+                  <div class="product-purchase__actions home-featured__actions">
+                    {% unless product.requires_selling_plan %}
+                      <button
+                        type="submit"
+                        name="add"
+                        class="btn btn--secondary btn--full product-purchase__btn product-purchase__btn--one-time"
+                        data-purchase-type="one-time"
+                        {% unless is_available %}disabled{% endunless %}
+                      >
+                        {{ one_time_label }}
+                      </button>
+                    {% endunless %}
+
+                    {% if has_selling_plans %}
+                      <button
+                        type="button"
+                        class="btn btn--primary btn--full product-purchase__btn product-purchase__btn--subscribe"
+                        data-open-sub-modal
+                        data-purchase-type="subscription"
+                        data-original-text="Subscribe and Save"
+                        {% unless is_available %}disabled{% endunless %}
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="product-purchase__btn-icon" aria-hidden="true" focusable="false">
+                          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                        </svg>
+                        <span>{% if is_available %}Subscribe and Save{% else %}SOLD OUT{% endif %}</span>
+                      </button>
+                    {% endif %}
+                  </div>
+
+                  {% if has_selling_plans %}
+                    <div
+                      class="subscription-modal hidden"
+                      data-subscription-modal
+                      aria-hidden="true"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="home-sub-modal-title"
+                    >
+                      <div class="subscription-modal__backdrop" data-sub-modal-close></div>
+                      <div class="subscription-modal__container">
+                        <div class="subscription-modal__header">
+                          <h2 id="home-sub-modal-title" class="subscription-modal__title t2">Select Frequency</h2>
+                          <button type="button" class="btn-close subscription-modal__close" data-sub-modal-close aria-label="Close modal">
+                            {% render 'icon-close' %}
+                          </button>
+                        </div>
+                        <div class="subscription-modal__options" role="radiogroup" aria-label="Subscription frequency options">
+                          {% for plan in default_selling_plan_group.selling_plans %}
+                            {% assign plan_discount = 0 %}
+                            {% if plan.price_adjustments.size > 0 %}
+                              {% assign plan_discount = plan.price_adjustments[0].value %}
+                            {% endif %}
+                            {% assign discount_factor = 100 | minus: plan_discount %}
+                            {% assign sub_cents = current_variant.price | times: discount_factor | divided_by: 100 %}
+                            {% assign plan_sub_price = sub_cents | money_without_trailing_zeros | remove: '$' | remove: '£' | remove: '€' | strip %}
+                            <label class="subscription-modal__option {% if forloop.first %}is-selected{% endif %}" data-plan-card>
+                              <input type="radio" name="modal_selling_plan" value="{{ plan.id }}" class="subscription-modal__radio" data-discount="{{ plan_discount }}" data-price="{{ plan_sub_price }}" {% if forloop.first %}checked{% endif %}>
+                              <span class="subscription-modal__radio-custom"></span>
+                              <span class="subscription-modal__name t2">{{- plan.options[0].value | default: plan.name -}}</span>
+                              <span class="subscription-modal__price">
+                                <span class="subscription-modal__amount t2"><span data-card-price>{{ plan_sub_price }}</span><span class="subscription-modal__currency t4">{{ currency_code }}</span></span>
+                                {% if plan_discount > 0 %}
+                                  <span class="subscription-modal__discount"><span>SAVE</span><span>{{ plan_discount }}%</span></span>
+                                {% endif %}
+                              </span>
+                            </label>
+                          {% endfor %}
+                        </div>
+                        <button type="button" class="btn btn--primary btn--full subscription-modal__confirm" data-sub-modal-confirm>Confirm Subscription</button>
+                      </div>
+                    </div>
+                  {% endif %}
+                {% endform %}
+              {% else %}
+                <form class="product-purchase__form">
+                  <div class="product-purchase__actions home-featured__actions">
+                    <button type="button" class="btn btn--secondary btn--full product-purchase__btn product-purchase__btn--one-time" data-purchase-type="one-time">
+                      {{ one_time_label }}
+                    </button>
+                    <button type="button" class="btn btn--primary btn--full product-purchase__btn product-purchase__btn--subscribe" data-open-sub-modal data-purchase-type="subscription">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="product-purchase__btn-icon" aria-hidden="true" focusable="false">
+                        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                      </svg>
+                      <span>Subscribe and Save</span>
+                    </button>
+                  </div>
+                </form>
+              {% endif %}
+            </product-form>
+          </div>
+        </div>
+      </div>
+
+      <home-product-slider class="home-featured__slider" data-initial-index="{% if has_real_media %}0{% else %}1{% endif %}">
+        <div class="home-featured__slider-viewport" data-slider-viewport>
+          <div class="home-featured__slider-track" data-slider-track>
+            {% if has_real_media %}
+              {% for media in product.media %}
+                <div class="home-featured__slider-slide {% if forloop.first %}is-active{% endif %}" data-slider-slide data-slide-index="{{ forloop.index0 }}">
+                  {{ media | image_url: width: 1200 | image_tag: class: 'home-featured__slider-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="home-featured__slider-slide" data-slider-slide data-slide-index="0">
+                <img src="{{ 'holy-balm-thumb-1.png' | asset_url }}" alt="Holy Balm view 1" class="home-featured__slider-img" width="600" height="800" loading="lazy" decoding="async">
+              </div>
+              <div class="home-featured__slider-slide is-active" data-slider-slide data-slide-index="1">
+                <img src="{{ 'holy-balm-main.png' | asset_url }}" alt="Holy Balm view 2" class="home-featured__slider-img" width="600" height="800" loading="eager" decoding="async">
+              </div>
+              <div class="home-featured__slider-slide" data-slider-slide data-slide-index="2">
+                <img src="{{ 'holy-balm-thumb-3.png' | asset_url }}" alt="Holy Balm view 3" class="home-featured__slider-img" width="600" height="800" loading="lazy" decoding="async">
+              </div>
+              <div class="home-featured__slider-slide" data-slider-slide data-slide-index="3">
+                <img src="{{ 'holy-balm-thumb-4.png' | asset_url }}" alt="Holy Balm view 4" class="home-featured__slider-img" width="600" height="800" loading="lazy" decoding="async">
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="home-featured__slider-thumbs" role="tablist" aria-label="Featured product images">
+          {% if has_real_media %}
+            {% for media in product.media %}
+              <button
+                type="button"
+                class="home-featured__slider-thumb {% if forloop.first %}is-active{% endif %}"
+                data-slider-thumb
+                data-thumb-index="{{ forloop.index0 }}"
+                role="tab"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                aria-label="View product image {{ forloop.index }}"
+              >
+                {{ media | image_url: width: 120 | image_tag: loading: 'lazy', decoding: 'async', alt: product.title }}
+              </button>
+            {% endfor %}
+          {% else %}
+            <button type="button" class="home-featured__slider-thumb" data-slider-thumb data-thumb-index="0" role="tab" aria-selected="false" aria-label="View product image 1">
+              <img src="{{ 'holy-balm-thumb-1.png' | asset_url }}" alt="Holy Balm view 1" width="85" height="114" loading="lazy" decoding="async">
+            </button>
+            <button type="button" class="home-featured__slider-thumb is-active" data-slider-thumb data-thumb-index="1" role="tab" aria-selected="true" aria-label="View product image 2">
+              <img src="{{ 'holy-balm-thumb-2.png' | asset_url }}" alt="Holy Balm view 2" width="85" height="114" loading="eager" decoding="async">
+            </button>
+            <button type="button" class="home-featured__slider-thumb" data-slider-thumb data-thumb-index="2" role="tab" aria-selected="false" aria-label="View product image 3">
+              <img src="{{ 'holy-balm-thumb-3.png' | asset_url }}" alt="Holy Balm view 3" width="85" height="114" loading="lazy" decoding="async">
+            </button>
+            <button type="button" class="home-featured__slider-thumb" data-slider-thumb data-thumb-index="3" role="tab" aria-selected="false" aria-label="View product image 4">
+              <img src="{{ 'holy-balm-thumb-4.png' | asset_url }}" alt="Holy Balm view 4" width="85" height="114" loading="lazy" decoding="async">
+            </button>
+          {% endif %}
+        </div>
+      </home-product-slider>
+    </div>
+
+    <div class="home-featured__gallery-col">
+      {% if has_meta_images %}
+        {% for img in editorial_images limit: 6 %}
+          <div class="home-featured__gallery-item {% if forloop.first %}is-active{% endif %}" data-scroll-item data-scroll-index="{{ forloop.index0 }}">
+            {{ img | image_url: width: 1600 | image_tag: class: 'home-featured__gallery-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+            {{ img | image_url: width: 1600 | image_tag: class: 'home-featured__gallery-img home-featured__gallery-img--color', loading: 'lazy', decoding: 'async', alt: '', aria-hidden: true }}
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="home-featured__gallery-item is-active" data-scroll-item data-scroll-index="0">
+          <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Holy Balm campaign 1" class="home-featured__gallery-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="" aria-hidden="true" class="home-featured__gallery-img home-featured__gallery-img--color" width="756" height="820" loading="lazy" decoding="async">
+        </div>
+        <div class="home-featured__gallery-item" data-scroll-item data-scroll-index="1">
+          <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="Holy Balm campaign 2" class="home-featured__gallery-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="" aria-hidden="true" class="home-featured__gallery-img home-featured__gallery-img--color" width="756" height="820" loading="lazy" decoding="async">
+        </div>
+        <div class="home-featured__gallery-item" data-scroll-item data-scroll-index="2">
+          <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="Holy Balm campaign 3" class="home-featured__gallery-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="" aria-hidden="true" class="home-featured__gallery-img home-featured__gallery-img--color" width="756" height="820" loading="lazy" decoding="async">
+        </div>
+        <div class="home-featured__gallery-item" data-scroll-item data-scroll-index="3">
+          <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Holy Balm campaign 4" class="home-featured__gallery-img" width="756" height="820" loading="lazy" decoding="async">
+          <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="" aria-hidden="true" class="home-featured__gallery-img home-featured__gallery-img--color" width="756" height="820" loading="lazy" decoding="async">
+        </div>
+      {% endif %}
+    </div>
+    </div>
+
+    <div class="home-featured__story-row">
+      <div class="home-featured__story-col">
+        <div class="home-featured__story-content">
+          <p class="home-featured__story-text p1">{{ story_text }}</p>
+          <a href="{{ story_btn_url }}" class="btn btn--secondary home-featured__story-btn">
+            {{ story_btn_label }}
+          </a>
+        </div>
+
+        <div class="home-featured__caption home-featured__caption--desktop">
+          {% if caption_line_1 != blank %}
+            <p class="p1">{{ caption_line_1 }}</p>
+          {% endif %}
+          {% if caption_line_2 != blank %}
+            <p class="t3">{{ caption_line_2 }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="home-featured__white-col" aria-hidden="true"></div>
+    </div>
+
+    <div class="home-featured__mobile-gallery">
+      <div class="home-featured__mobile-stage">
+        {% if has_meta_images %}
+          {% for img in editorial_images limit: 6 %}
+            <div class="home-featured__mobile-slide {% if forloop.first %}is-active{% endif %}" data-mobile-slide data-slide-index="{{ forloop.index0 }}">
+              {{ img | image_url: width: 900 | image_tag: class: 'home-featured__mobile-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="home-featured__mobile-slide is-active" data-mobile-slide data-slide-index="0">
+            <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Holy Balm campaign 1" class="home-featured__mobile-img" width="402" height="440" loading="lazy" decoding="async">
+          </div>
+          <div class="home-featured__mobile-slide" data-mobile-slide data-slide-index="1">
+            <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="Holy Balm campaign 2" class="home-featured__mobile-img" width="402" height="440" loading="lazy" decoding="async">
+          </div>
+          <div class="home-featured__mobile-slide" data-mobile-slide data-slide-index="2">
+            <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="Holy Balm campaign 3" class="home-featured__mobile-img" width="402" height="440" loading="lazy" decoding="async">
+          </div>
+          <div class="home-featured__mobile-slide" data-mobile-slide data-slide-index="3">
+            <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Holy Balm campaign 4" class="home-featured__mobile-img" width="402" height="440" loading="lazy" decoding="async">
+          </div>
+        {% endif %}
+      </div>
+
+      {% unless has_meta_images and editorial_images.size <= 1 %}
+      <div class="home-featured__mobile-tabs" role="tablist" aria-label="Campaign gallery slides">
+        {% if has_meta_images %}
+          {% for img in editorial_images limit: 6 %}
+            <button
+              type="button"
+              class="home-featured__mobile-tab {% if forloop.first %}is-active{% endif %}"
+              data-mobile-tab
+              data-mobile-tab-index="{{ forloop.index0 }}"
+              role="tab"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+              aria-label="View campaign image {{ forloop.index }}"
+            >
+              {{ img | image_url: width: 160 | image_tag: class: 'home-featured__mobile-tab-img', loading: 'lazy', decoding: 'async', alt: product.title }}
+            </button>
+          {% endfor %}
+        {% else %}
+          <button type="button" class="home-featured__mobile-tab is-active" data-mobile-tab data-mobile-tab-index="0" role="tab" aria-selected="true" aria-label="View campaign image 1">
+            <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Campaign view 1" class="home-featured__mobile-tab-img" width="76" height="52" loading="lazy" decoding="async">
+          </button>
+          <button type="button" class="home-featured__mobile-tab" data-mobile-tab data-mobile-tab-index="1" role="tab" aria-selected="false" aria-label="View campaign image 2">
+            <img src="{{ 'campaign-editorial-2.jpg' | asset_url }}" alt="Campaign view 2" class="home-featured__mobile-tab-img" width="76" height="52" loading="lazy" decoding="async">
+          </button>
+          <button type="button" class="home-featured__mobile-tab" data-mobile-tab data-mobile-tab-index="2" role="tab" aria-selected="false" aria-label="View campaign image 3">
+            <img src="{{ 'campaign-editorial-3.jpg' | asset_url }}" alt="Campaign view 3" class="home-featured__mobile-tab-img" width="76" height="52" loading="lazy" decoding="async">
+          </button>
+          <button type="button" class="home-featured__mobile-tab" data-mobile-tab data-mobile-tab-index="3" role="tab" aria-selected="false" aria-label="View campaign image 4">
+            <img src="{{ 'campaign-editorial-1.jpg' | asset_url }}" alt="Campaign view 4" class="home-featured__mobile-tab-img" width="76" height="52" loading="lazy" decoding="async">
+          </button>
+        {% endif %}
+      </div>
+      {% endunless %}
+    </div>
+
+    <div class="home-featured__caption home-featured__caption--mobile">
+      {% if caption_line_1 != blank %}
+        <p class="p1">{{ caption_line_1 }}</p>
+      {% endif %}
+      {% if caption_line_2 != blank %}
+        <p class="t3">{{ caption_line_2 }}</p>
+      {% endif %}
+    </div>
+  </home-featured-gallery>
+</section>
+
+{% schema %}
+{
+  "name": "Home Featured Product",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Featured Product"
+    },
+    {
+      "type": "text",
+      "id": "one_time_label",
+      "label": "One-Time Purchase Label",
+      "default": "+ Add to Cart"
+    },
+    {
+      "type": "textarea",
+      "id": "story_text",
+      "label": "Story Text",
+      "default": "The brand's first offering is an everyday, unisex, non-seasonal lip balm designed to elevate an essential, often overlooked product from a simple plastic tube into a sacred ritual. Backed by scientists, dermatologists, and skin specialists, it is formulated to restore, rejuvenate, and bring life back to the lips with intention and precision. Encased in a form inspired."
+    },
+    {
+      "type": "text",
+      "id": "story_button_label",
+      "label": "Story Button Label",
+      "default": "View Story"
+    },
+    {
+      "type": "url",
+      "id": "story_button_url",
+      "label": "Story Page Link"
+    },
+    {
+      "type": "textarea",
+      "id": "caption_line_1",
+      "label": "Campaign Caption Line 1",
+      "default": "[Campaign name] introduces Holy Balm through an images shot in New York and Shanghai. [TBD...]"
+    },
+    {
+      "type": "textarea",
+      "id": "caption_line_2",
+      "label": "Campaign Caption Line 2",
+      "default": "Photographed by James Bee (on-model) and Di-Chen Chen (still-life) for Halfholy."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Home Featured Product"
+    }
+  ]
+}
+{% endschema %}
