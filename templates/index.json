@@ -1,34 +1,67 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "hero": {
       "type": "editorial-hero",
       "settings": {
+        "product_list": [],
+        "autoplay_speed": 4,
         "show_newsletter": true,
-        "autoplay_speed": 4
+        "newsletter_title": "Join for 10% off your first order",
+        "newsletter_button": "Join Now",
+        "ticker_text": "halfholy is a beauty house built on ceremony. We make everyday relics — products that live on the skin as sensation and objects designed to be used, kept, and looked at. the act of caring for yourself as something sacred."
       }
     },
     "featured_product": {
       "type": "home-featured-product",
-      "settings": {}
+      "settings": {
+        "product": "",
+        "one_time_label": "+ Add to Cart",
+        "story_text": "The brand's first offering is an everyday, unisex, non-seasonal lip balm designed to elevate an essential, often overlooked product from a simple plastic tube into a sacred ritual. Backed by scientists, dermatologists, and skin specialists, it is formulated to restore, rejuvenate, and bring life back to the lips with intention and precision. Encased in a form inspired.",
+        "story_button_label": "View Story",
+        "story_button_url": "",
+        "caption_line_1": "[Campaign name] introduces Holy Balm through an images shot in New York and Shanghai. [TBD...]",
+        "caption_line_2": "Photographed by James Bee (on-model) and Di-Chen Chen (still-life) for Halfholy."
+      }
     },
     "story_showcase": {
       "type": "home-story-showcase",
       "blocks": {
         "slide_1": {
           "type": "slide",
-          "settings": {}
+          "settings": {
+            "image": "shopify://shop_images/hh-img-3.jpg",
+            "alt": "halfholy story"
+          }
         },
         "slide_2": {
           "type": "slide",
-          "settings": {}
+          "settings": {
+            "image": "shopify://shop_images/hh-img-2.jpg",
+            "alt": "halfholy story"
+          }
         },
         "slide_3": {
           "type": "slide",
-          "settings": {}
+          "settings": {
+            "image": "shopify://shop_images/hh-img-4.jpg",
+            "alt": "halfholy story"
+          }
         },
         "slide_4": {
           "type": "slide",
-          "settings": {}
+          "settings": {
+            "image": "shopify://shop_images/hh-1.jpg",
+            "alt": "halfholy story"
+          }
         }
       },
       "block_order": [
@@ -39,7 +72,9 @@
       ],
       "settings": {
         "button_label": "Discover Our Story",
-        "button_url": "/pages/story"
+        "button_url": "/pages/story",
+        "autoplay_speed": 0,
+        "aria_label": "Brand Story Showcase"
       }
     }
   },
