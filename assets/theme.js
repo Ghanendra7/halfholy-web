@@ -1158,11 +1158,32 @@ class HeroSection extends HTMLElement {
     }
 
     if (this.modal) {
-      setTimeout(() => {
-        if (!this.modal.classList.contains('is-dismissed')) {
-          this.modal.classList.add('is-visible');
+      const showNewsletterModal = () => {
+        this.modal.classList.remove('is-dismissed');
+        this.modal.classList.add('is-visible');
+      };
+
+      if (window.location.hash === '#newsletter') {
+        showNewsletterModal();
+      } else {
+        setTimeout(() => {
+          if (!this.modal.classList.contains('is-dismissed')) {
+            this.modal.classList.add('is-visible');
+          }
+        }, 3000);
+      }
+
+      window.addEventListener('hashchange', () => {
+        if (window.location.hash === '#newsletter') {
+          showNewsletterModal();
         }
-      }, 3000);
+      });
+
+      document.querySelectorAll('a[href$="#newsletter"]').forEach((link) => {
+        link.addEventListener('click', () => {
+          showNewsletterModal();
+        });
+      });
 
       if (this.modalClose) {
         this.modalClose.addEventListener('click', () => {
@@ -1312,11 +1333,6 @@ class HomeStoryShowcase extends HTMLElement {
       });
     });
 
-    if (this.speed > 0) {
-      this.addEventListener('pointerenter', () => this.stopAutoplay());
-      this.addEventListener('pointerleave', () => this.startAutoplay());
-    }
-
     attachHorizontalSwipe(this, {
       threshold: 50,
       onNext: () => {
@@ -1395,29 +1411,142 @@ class HomeStoryShowcase extends HTMLElement {
 }
 customElements.define('home-story-showcase', HomeStoryShowcase);
 
+/**
+ * Home Featured Product Card Gallery (4-thumb vertical switcher per card)
+ */
+class HomeProductCardGallery extends HTMLElement {
+  connectedCallback() {
+    this.slides = Array.from(this.querySelectorAll('[data-card-slide]'));
+    this.thumbs = Array.from(this.querySelectorAll('[data-card-thumb]'));
+    this.currentIndex = 0;
+
+    if (this.slides.length <= 1) return;
+
+    this.thumbs.forEach((thumb, idx) => {
+      thumb.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.goTo(idx);
+      });
+    });
+
+    attachHorizontalSwipe(this, {
+      threshold: 40,
+      onNext: () => this.goTo((this.currentIndex + 1) % this.slides.length),
+      onPrev: () => this.goTo((this.currentIndex - 1 + this.slides.length) % this.slides.length)
+    });
+  }
+
+  goTo(index) {
+    if (index === this.currentIndex || index < 0 || index >= this.slides.length) return;
+
+    const prevSlide = this.slides[this.currentIndex];
+    const prevThumb = this.thumbs[this.currentIndex];
+    if (prevSlide) {
+      prevSlide.classList.remove('is-active');
+      prevSlide.setAttribute('aria-hidden', 'true');
+    }
+    if (prevThumb) {
+      prevThumb.classList.remove('is-active');
+      prevThumb.setAttribute('aria-selected', 'false');
+    }
+
+    this.currentIndex = index;
+
+    const nextSlide = this.slides[this.currentIndex];
+    const nextThumb = this.thumbs[this.currentIndex];
+    if (nextSlide) {
+      nextSlide.classList.add('is-active');
+      nextSlide.setAttribute('aria-hidden', 'false');
+    }
+    if (nextThumb) {
+      nextThumb.classList.add('is-active');
+      nextThumb.setAttribute('aria-selected', 'true');
+    }
+  }
+}
+customElements.define('home-product-card-gallery', HomeProductCardGallery);
+
 const initHeaderNav = () => {
   const header = document.querySelector('.site-header');
   if (!header) return;
 
   const menuTrigger = header.querySelector('[data-mobile-menu-trigger]');
+  const aboutTriggers = header.querySelectorAll('[data-about-trigger]');
+  const aboutPanel = header.querySelector('[data-about-panel]');
+
+  const closeMobileMenu = () => {
+    if (!menuTrigger) return;
+    header.classList.remove('is-menu-open');
+    menuTrigger.setAttribute('aria-expanded', 'false');
+  };
+
+  const closeAbout = () => {
+    if (!aboutPanel || !header.classList.contains('is-about-open')) return;
+    header.classList.remove('is-about-open');
+    aboutPanel.setAttribute('aria-hidden', 'true');
+    aboutTriggers.forEach((btn) => btn.setAttribute('aria-expanded', 'false'));
+  };
+
+  const openAbout = () => {
+    if (!aboutPanel) return;
+    closeMobileMenu();
+    header.classList.add('is-about-open');
+    aboutPanel.setAttribute('aria-hidden', 'false');
+    aboutTriggers.forEach((btn) => btn.setAttribute('aria-expanded', 'true'));
+  };
+
   if (menuTrigger) {
     menuTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
+      closeAbout();
       const isOpen = header.classList.toggle('is-menu-open');
       menuTrigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     });
 
     document.addEventListener('click', (e) => {
       if (header.classList.contains('is-menu-open') && !header.contains(e.target)) {
-        header.classList.remove('is-menu-open');
-        menuTrigger.setAttribute('aria-expanded', 'false');
+        closeMobileMenu();
       }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && header.classList.contains('is-menu-open')) {
-        header.classList.remove('is-menu-open');
-        menuTrigger.setAttribute('aria-expanded', 'false');
+        closeMobileMenu();
+      }
+    });
+  }
+
+  if (aboutTriggers.length && aboutPanel) {
+    aboutTriggers.forEach((trigger) => {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (header.classList.contains('is-about-open')) {
+          closeAbout();
+        } else {
+          openAbout();
+        }
+      });
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!header.classList.contains('is-about-open')) return;
+      const rect = aboutPanel.getBoundingClientRect();
+      if (e.clientY > rect.bottom + 60) {
+        closeAbout();
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      if (!header.classList.contains('is-about-open')) return;
+      if (!aboutPanel.contains(e.target) && !e.target.closest('[data-about-trigger]')) {
+        closeAbout();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && header.classList.contains('is-about-open')) {
+        closeAbout();
       }
     });
   }

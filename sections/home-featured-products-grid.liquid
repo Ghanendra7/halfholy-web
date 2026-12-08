@@ -1,0 +1,220 @@
+{% liquid
+  assign selected_products = section.settings.product_list
+  assign cta_label = section.settings.button_label | default: 'View Product'
+  assign has_selected = false
+  if selected_products != blank and selected_products.count > 0
+    assign has_selected = true
+  endif
+%}
+
+<section
+  id="shopify-section-{{ section.id }}"
+  class="home-products"
+  aria-label="{{ section.settings.aria_label | default: 'Featured Products' | escape }}"
+>
+  <div class="home-products__grid">
+    {% for i in (0..3) %}
+      {% liquid
+        assign card_product = null
+        if has_selected
+          assign card_product = selected_products[i]
+        elsif collections.all.products[i] != blank
+          assign card_product = collections.all.products[i]
+        endif
+
+        if card_product == blank and has_selected
+          continue
+        endif
+
+        assign card_title = card_product.title | default: 'Holy Balm'
+        assign card_type = card_product.type | default: 'Lip Products'
+        assign card_url = card_product.url | default: routes.all_products_collection_url
+        assign current_variant = card_product.selected_or_first_available_variant
+
+        if card_product != blank
+          assign raw_price = current_variant.price | money_without_currency | strip
+          assign currency_code = cart.currency.iso_code | default: 'USD'
+        else
+          assign raw_price = '50.00'
+          assign currency_code = 'USD'
+        endif
+
+        assign ingredients_data = card_product.metafields.custom.ingredients.value | default: card_product.metafields.custom.ingredients | default: card_product.metafields.custom.specifications.value | default: card_product.metafields.custom.specifications
+
+        assign fallback_thumbs = 'holy-balm-thumb-1.png,holy-balm-thumb-2.png,holy-balm-thumb-3.png,holy-balm-thumb-4.png' | split: ','
+      %}
+
+      <article class="home-products__card">
+        <div class="home-products__info">
+          <div class="home-products__header">
+            <h2 class="home-products__title t1">
+              <a href="{{ card_url }}">{{ card_title }}</a>
+            </h2>
+            {% if card_type != blank %}
+              <span class="home-products__category p1">{{ card_type }}</span>
+            {% endif %}
+          </div>
+
+          <div class="home-products__price t2">
+            <span class="home-products__price-amount">{{ raw_price }}</span>
+            <span class="home-products__currency t4">{{ currency_code }}</span>
+          </div>
+
+          <div class="home-products__description p1">
+            {% if card_product != blank and card_product.description != blank %}
+              {{ card_product.description }}
+            {% else %}
+              <p>
+                The brand's first offering is an everyday, unisex, non-seasonal lip balm designed to elevate an
+                essential, often overlooked product from a simple plastic tube into a sacred ritual. Backed by
+                scientists, dermatologists, and skin specialists, it is formulated to restore, rejuvenate, and bring
+                life back to the lips with intention and precision. Encased in a form inspired by sacred objects, it
+                exists as both a high-performance product and an artifact designed to be seen, never hidden.
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="home-products__ingredients t6">
+            {% if ingredients_data != blank %}
+              {{ ingredients_data | newline_to_br }}
+            {% else %}
+              <span>Ceramide NP</span>
+              <span>Squalane, Butryospermum Parkii</span>
+              <span>Shea Butter</span>
+              <span>Bis-Diglyceryl Polyacyladipate-2</span>
+              <span>Ricinus Communis Seed Oil</span>
+              <span>Butyrospermum Parkii Butter</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <home-product-card-gallery class="home-products__media-wrap">
+          <a href="{{ card_url }}" class="home-products__stage" aria-label="View {{ card_title | escape }}">
+            {% if card_product != blank and card_product.media.size > 0 %}
+              {% for media in card_product.media limit: 4 %}
+                {% assign media_img = media.preview_image | default: media %}
+                <div
+                  class="home-products__slide {% if forloop.first %}is-active{% endif %}"
+                  data-card-slide
+                  data-slide-index="{{ forloop.index0 }}"
+                  aria-hidden="{% if forloop.first %}false{% else %}true{% endif %}"
+                >
+                  {{
+                    media_img
+                    | image_url: width: 900
+                    | image_tag:
+                      class: 'home-products__img',
+                      loading: 'lazy',
+                      decoding: 'async',
+                      widths: '360, 540, 720, 900',
+                      alt: card_title
+                  }}
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="home-products__slide is-active" data-card-slide data-slide-index="0" aria-hidden="false">
+                <img
+                  src="{{ 'holy-balm-main.png' | asset_url }}"
+                  alt="{{ card_title | escape }}"
+                  class="home-products__img"
+                  loading="lazy"
+                  decoding="async"
+                  width="600"
+                  height="800"
+                >
+              </div>
+            {% endif %}
+          </a>
+
+          {% if card_product != blank and card_product.media.size > 1 %}
+            <div class="home-products__thumbs" role="tablist" aria-label="{{ card_title | escape }} images">
+              {% for media in card_product.media limit: 4 %}
+                {% assign thumb_img = media.preview_image | default: media %}
+                <button
+                  type="button"
+                  class="home-products__thumb {% if forloop.first %}is-active{% endif %}"
+                  data-card-thumb
+                  data-thumb-index="{{ forloop.index0 }}"
+                  role="tab"
+                  aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                  aria-label="View {{ card_title | escape }} image {{ forloop.index }}"
+                >
+                  {{
+                    thumb_img
+                    | image_url: width: 120
+                    | image_tag:
+                      class: 'home-products__thumb-img',
+                      loading: 'lazy',
+                      decoding: 'async',
+                      alt: card_title
+                  }}
+                </button>
+              {% endfor %}
+            </div>
+          {% elsif card_product == blank %}
+            <div class="home-products__thumbs" role="tablist" aria-label="{{ card_title | escape }} images">
+              {% for thumb_asset in fallback_thumbs %}
+                <button
+                  type="button"
+                  class="home-products__thumb {% if forloop.first %}is-active{% endif %}"
+                  data-card-thumb
+                  data-thumb-index="{{ forloop.index0 }}"
+                  role="tab"
+                  aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                  aria-label="View {{ card_title | escape }} image {{ forloop.index }}"
+                >
+                  <img
+                    src="{{ thumb_asset | asset_url }}"
+                    alt="{{ card_title | escape }}"
+                    class="home-products__thumb-img"
+                    width="48"
+                    height="64"
+                    loading="lazy"
+                    decoding="async"
+                  >
+                </button>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </home-product-card-gallery>
+
+        <a href="{{ card_url }}" class="btn btn--secondary btn--full home-products__btn">
+          {{ cta_label }}
+        </a>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Home Featured Products",
+  "tag": "section",
+  "class": "section-home-products",
+  "settings": [
+    {
+      "type": "product_list",
+      "id": "product_list",
+      "label": "Featured Products (4 on desktop, first 2 on mobile)",
+      "limit": 4
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button Label",
+      "default": "View Product"
+    },
+    {
+      "type": "text",
+      "id": "aria_label",
+      "label": "Accessible Section Label",
+      "default": "Featured Products"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Home Featured Products"
+    }
+  ]
+}
+{% endschema %}

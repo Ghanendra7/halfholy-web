@@ -73,14 +73,21 @@
       "settings": {
         "button_label": "Discover Our Story",
         "button_url": "/pages/story",
-        "autoplay_speed": 0,
+        "autoplay_speed": 6,
         "aria_label": "Brand Story Showcase"
+      }
+    },
+    "featured_products_grid": {
+      "type": "home-featured-products-grid",
+      "settings": {
+        "button_label": "View Product"
       }
     }
   },
   "order": [
     "hero",
     "featured_product",
-    "story_showcase"
+    "story_showcase",
+    "featured_products_grid"
   ]
 }

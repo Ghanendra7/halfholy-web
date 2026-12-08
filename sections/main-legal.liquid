@@ -21,7 +21,7 @@
 
     {%- if section.settings.show_page_title and page.title != blank -%}
       <div class="legal-page__section">
-        <h1 class="legal-page__title p1">{{ page.title }}</h1>
+        <h1 class="legal-page__title t2 t2--upper">{{ page.title }}</h1>
         {%- if page.content != blank and section.settings.show_page_content -%}
           <div class="legal-page__content p1">
             {{ page.content }}
@@ -41,7 +41,7 @@
         {%- when 'policy_section' -%}
           <div class="legal-page__section" {{ block.shopify_attributes }}>
             {%- if block.settings.title != blank -%}
-              <h2 class="legal-page__title p1">{{ block.settings.title }}</h2>
+              <h2 class="legal-page__title t2 t2--upper">{{ block.settings.title }}</h2>
             {%- endif -%}
             {%- if block.settings.content != blank -%}
               <div class="legal-page__content p1">

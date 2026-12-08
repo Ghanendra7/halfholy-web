@@ -5,15 +5,15 @@
     <div class="site-footer__nav-group">
 
       <div class="site-footer__col">
-        <span>halfholy</span>
+        <a href="{{ routes.root_url }}">halfholy</a>
         <span>2026</span>
       </div>
 
       <div class="site-footer__col">
         <span>CONTACT</span>
-        <a href="{{ section.settings.store_url | default: '/pages/stores' }}">STORE</a>
-        <a href="{{ section.settings.contact_url | default: '/pages/contact' }}">CONTACT US</a>
-        <a href="#newsletter">SUBSCRIBE TO OUR NEWSLETTER</a>
+        <a href="{{ section.settings.store_url | default: routes.all_products_collection_url }}">STORE</a>
+        <a href="{{ section.settings.contact_url | default: 'mailto:contact@halfholy.nyc' }}">CONTACT US</a>
+        <a href="{{ routes.root_url }}#newsletter">SUBSCRIBE TO OUR NEWSLETTER</a>
       </div>
 
       <div class="site-footer__col">
@@ -24,7 +24,7 @@
 
       <div class="site-footer__col">
         <span>SOCIAL</span>
-        <a href="{{ settings.social_instagram_link | default: 'https://instagram.com' }}" target="_blank" rel="noopener">INSTAGRAM</a>
+        <a href="{{ settings.social_instagram_link | default: 'https://www.instagram.com/half__holy?lqvp=N2tqdDhyOG1tNHVt' }}" target="_blank" rel="noopener">INSTAGRAM</a>
         <a href="{{ settings.social_linkedin_link | default: 'https://linkedin.com' }}" target="_blank" rel="noopener">LINKEDIN</a>
         <a href="{{ settings.social_discord_link | default: 'https://discord.com' }}" target="_blank" rel="noopener">DISCORD</a>
       </div>
@@ -48,7 +48,7 @@
 
   <div class="site-footer__mobile">
     <div class="site-footer__col">
-      <span>halfholy</span>
+      <a href="{{ routes.root_url }}">halfholy</a>
       <span>2026</span>
     </div>
 
@@ -61,14 +61,14 @@
 
     <div class="site-footer__col">
       <span>CONTACT</span>
-      <a href="{{ section.settings.store_url | default: '/pages/stores' }}">STORE</a>
-      <a href="{{ section.settings.contact_url | default: '/pages/contact' }}">CONTACT US</a>
-      <a href="#newsletter">NEWSLETTER</a>
+      <a href="{{ section.settings.store_url | default: routes.all_products_collection_url }}">STORE</a>
+      <a href="{{ section.settings.contact_url | default: 'mailto:contact@halfholy.nyc' }}">CONTACT US</a>
+      <a href="{{ routes.root_url }}#newsletter">NEWSLETTER</a>
     </div>
 
     <div class="site-footer__col">
       <span>SOCIAL</span>
-      <a href="{{ settings.social_instagram_link | default: 'https://instagram.com' }}" target="_blank" rel="noopener">INSTAGRAM</a>
+      <a href="{{ settings.social_instagram_link | default: 'https://www.instagram.com/half__holy?lqvp=N2tqdDhyOG1tNHVt' }}" target="_blank" rel="noopener">INSTAGRAM</a>
       <a href="{{ settings.social_linkedin_link | default: 'https://linkedin.com' }}" target="_blank" rel="noopener">LINKEDIN</a>
       <a href="{{ settings.social_discord_link | default: 'https://discord.com' }}" target="_blank" rel="noopener">DISCORD</a>
     </div>

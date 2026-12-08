@@ -1,7 +1,7 @@
 {% liquid
   assign button_label = section.settings.button_label | default: 'Discover Our Story'
   assign button_url = section.settings.button_url | default: '/pages/story'
-  assign autoplay_ms = section.settings.autoplay_speed | default: 0 | times: 1000
+  assign autoplay_ms = section.settings.autoplay_speed | default: 6 | times: 1000
   assign slide_blocks = section.blocks | where: 'type', 'slide'
   assign fallback_assets = 'campaign-editorial-1.jpg,campaign-editorial-2.jpg,campaign-editorial-3.jpg,faq-campaign-image.jpg' | split: ','
   assign total_slides = slide_blocks.size
@@ -238,7 +238,7 @@
       "step": 1,
       "unit": "s",
       "label": "Auto-switch Duration (0 = manual)",
-      "default": 0
+      "default": 6
     },
     {
       "type": "text",

@@ -1,0 +1,275 @@
+<div class="campaign-page" data-section-id="{{ section.id }}">
+  {%- comment -%} Section 1: Intro + Full-Bleed Landscape Banner {%- endcomment -%}
+  <section class="campaign-page__hero-section">
+    <div class="campaign-page__intro">
+      <div class="campaign-page__intro-inner">
+        {%- if section.settings.intro_text != blank -%}
+          <div class="campaign-page__intro-text p1">
+            {{ section.settings.intro_text }}
+          </div>
+        {%- endif -%}
+
+        {%- if section.settings.story_button_label != blank -%}
+          <a
+            href="{{ section.settings.story_button_link | default: '#campaign-ingredients' }}"
+            class="btn btn--secondary campaign-page__story-btn"
+          >
+            {{ section.settings.story_button_label }}
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <div class="campaign-page__hero-media">
+      {%- if section.settings.hero_image != blank -%}
+        {{
+          section.settings.hero_image
+          | image_url: width: 2400
+          | image_tag:
+            class: 'campaign-page__img',
+            loading: 'eager',
+            fetchpriority: 'high',
+            decoding: 'async',
+            alt: section.settings.hero_image.alt | default: page.title | default: 'Halfholy Campaign'
+        }}
+      {%- else -%}
+        <img
+          src="{{ 'campaign-editorial-2.jpg' | asset_url }}"
+          alt="{{ page.title | default: 'Halfholy Campaign' | escape }}"
+          class="campaign-page__img"
+          width="1512"
+          height="1008"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        >
+      {%- endif -%}
+    </div>
+
+    {%- render 'halfholy-signature', color: '#E6E9EA', class: 'campaign-page__signature' -%}
+  </section>
+
+  {%- comment -%} Section 2: Ingredients Split (Text Left / Image Right on Desktop) {%- endcomment -%}
+  <section id="campaign-ingredients" class="campaign-page__split">
+    <div class="campaign-page__split-text">
+      {%- if section.settings.ingredients_heading != blank -%}
+        <h2 class="campaign-page__split-label t2 t2--upper">{{ section.settings.ingredients_heading }}</h2>
+      {%- endif -%}
+
+      {%- assign has_ingredients = false -%}
+      {%- if section.settings.ingredients_group_1_text != blank
+        or section.settings.ingredients_group_2_text != blank
+        or section.settings.ingredients_group_3_text != blank
+      -%}
+        {%- assign has_ingredients = true -%}
+      {%- endif -%}
+
+      {%- if has_ingredients -%}
+        <div class="campaign-page__split-body campaign-page__ingredients-list">
+          {%- if section.settings.ingredients_group_1_text != blank -%}
+            <div class="campaign-page__ingredient-group">
+              {%- if section.settings.ingredients_group_1_label != blank -%}
+                <p class="campaign-page__ingredient-label p1">{{ section.settings.ingredients_group_1_label }}</p>
+              {%- endif -%}
+              <p class="campaign-page__ingredient-items t6">{{ section.settings.ingredients_group_1_text | newline_to_br }}</p>
+            </div>
+          {%- endif -%}
+
+          {%- if section.settings.ingredients_group_2_text != blank -%}
+            <div class="campaign-page__ingredient-group">
+              {%- if section.settings.ingredients_group_2_label != blank -%}
+                <p class="campaign-page__ingredient-label p1">{{ section.settings.ingredients_group_2_label }}</p>
+              {%- endif -%}
+              <p class="campaign-page__ingredient-items t6">{{ section.settings.ingredients_group_2_text | newline_to_br }}</p>
+            </div>
+          {%- endif -%}
+
+          {%- if section.settings.ingredients_group_3_text != blank -%}
+            <div class="campaign-page__ingredient-group">
+              {%- if section.settings.ingredients_group_3_label != blank -%}
+                <p class="campaign-page__ingredient-label p1">{{ section.settings.ingredients_group_3_label }}</p>
+              {%- endif -%}
+              <p class="campaign-page__ingredient-items t6">{{ section.settings.ingredients_group_3_text | newline_to_br }}</p>
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="campaign-page__split-media">
+      {%- if section.settings.ingredients_image != blank -%}
+        {{
+          section.settings.ingredients_image
+          | image_url: width: 1600
+          | image_tag:
+            class: 'campaign-page__img',
+            loading: 'lazy',
+            decoding: 'async',
+            alt: section.settings.ingredients_image.alt | default: section.settings.ingredients_heading | default: 'Campaign Ingredients'
+        }}
+      {%- else -%}
+        <img
+          src="{{ 'campaign-editorial-1.jpg' | asset_url }}"
+          alt="{{ section.settings.ingredients_heading | default: 'Campaign Ingredients' | escape }}"
+          class="campaign-page__img"
+          width="756"
+          height="1012"
+          loading="lazy"
+          decoding="async"
+        >
+      {%- endif -%}
+    </div>
+  </section>
+
+  {%- comment -%} Section 3: Manifesto Split (Image Left / Text Right on Desktop, Text Top on Mobile) {%- endcomment -%}
+  <section id="campaign-manifesto" class="campaign-page__split campaign-page__split--reverse">
+    <div class="campaign-page__split-media">
+      {%- if section.settings.manifesto_image != blank -%}
+        {{
+          section.settings.manifesto_image
+          | image_url: width: 1600
+          | image_tag:
+            class: 'campaign-page__img',
+            loading: 'lazy',
+            decoding: 'async',
+            alt: section.settings.manifesto_image.alt | default: section.settings.manifesto_heading | default: 'Campaign Manifesto'
+        }}
+      {%- else -%}
+        <img
+          src="{{ 'faq-campaign-image.jpg' | asset_url }}"
+          alt="{{ section.settings.manifesto_heading | default: 'Campaign Manifesto' | escape }}"
+          class="campaign-page__img"
+          width="756"
+          height="983"
+          loading="lazy"
+          decoding="async"
+        >
+      {%- endif -%}
+    </div>
+
+    <div class="campaign-page__split-text">
+      {%- if section.settings.manifesto_heading != blank -%}
+        <h2 class="campaign-page__split-label t2 t2--upper">{{ section.settings.manifesto_heading }}</h2>
+      {%- endif -%}
+
+      {%- if section.settings.manifesto_body != blank -%}
+        <div class="campaign-page__split-body campaign-page__split-body--manifesto p1">
+          {{ section.settings.manifesto_body }}
+        </div>
+      {%- endif -%}
+    </div>
+  </section>
+</div>
+
+{% schema %}
+{
+  "name": "Campaign Page",
+  "tag": "div",
+  "class": "section-campaign-page",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Section 1 — Intro & Hero Banner"
+    },
+    {
+      "type": "richtext",
+      "id": "intro_text",
+      "label": "Intro Copy",
+      "default": "<p>The brand's first offering is an everyday, unisex, non-seasonal lip balm designed to elevate an essential, often overlooked product from a simple plastic tube into a sacred ritual. Backed by scientists, dermatologists, and skin specialists, it is formulated to restore, rejuvenate, and bring life back to the lips with intention and precision. Encased in a form inspired by sacred objects, it exists as both a high-performance product and an artifact designed to be seen, never hidden.</p>"
+    },
+    {
+      "type": "text",
+      "id": "story_button_label",
+      "label": "Button Label",
+      "default": "View Story"
+    },
+    {
+      "type": "url",
+      "id": "story_button_link",
+      "label": "Button Link"
+    },
+    {
+      "type": "image_picker",
+      "id": "hero_image",
+      "label": "Hero Banner Image"
+    },
+    {
+      "type": "header",
+      "content": "Section 2 — Ingredients"
+    },
+    {
+      "type": "text",
+      "id": "ingredients_heading",
+      "label": "Heading",
+      "default": "INGREDIENTS"
+    },
+    {
+      "type": "text",
+      "id": "ingredients_group_1_label",
+      "label": "Group 1 Label",
+      "default": "Active Ingredient"
+    },
+    {
+      "type": "textarea",
+      "id": "ingredients_group_1_text",
+      "label": "Group 1 Ingredients",
+      "default": "25% Non-Nano Zinc Oxide"
+    },
+    {
+      "type": "text",
+      "id": "ingredients_group_2_label",
+      "label": "Group 2 Label",
+      "default": "Key Ingredients"
+    },
+    {
+      "type": "textarea",
+      "id": "ingredients_group_2_text",
+      "label": "Group 2 Ingredients",
+      "default": "Ferulic Acid, Vitamin B3, Squalane, Vitamin C, Vitamin E, Bisabolol, Iron Oxides"
+    },
+    {
+      "type": "text",
+      "id": "ingredients_group_3_label",
+      "label": "Group 3 Label",
+      "default": "All Ingredients"
+    },
+    {
+      "type": "textarea",
+      "id": "ingredients_group_3_text",
+      "label": "Group 3 Ingredients",
+      "default": "Argania spinosa kernel oil, Bisabolol, C12-15 alkyl benzoate, C30-45 alkyldimethylsilyl polypropylsilsesquioxane, Caprylyl methicone, Dimethicone, Dimethicone crosspolymer, Dimethicone/vinyl dimethicone crosspolymer, Dimethiconol, Ethyl ferulate, Iron oxides, Myristyl nicotinate, Squalane, Silica, Tetrahexyldecyl ascorbate, Tocopheryl acetate, Triethoxycaprylylsilane"
+    },
+    {
+      "type": "image_picker",
+      "id": "ingredients_image",
+      "label": "Ingredients Image"
+    },
+    {
+      "type": "header",
+      "content": "Section 3 — Manifesto"
+    },
+    {
+      "type": "text",
+      "id": "manifesto_heading",
+      "label": "Heading",
+      "default": "MANIFESTO"
+    },
+    {
+      "type": "richtext",
+      "id": "manifesto_body",
+      "label": "Manifesto Copy",
+      "default": "<p>Skincare is a ritual, daily, deliberate, almost sacred. Like religion, it’s a practice of devotion, but instead of worshiping something beyond us, we turn inward to honor ourselves. Backed by science, Halfholy is built for performance but shaped by symbolism. Inspired by religious artifacts, each piece exists as both object and offering, timeless, considered, and meant to be seen. It lives in the tension between reverence and indulgence, discipline and desire.</p>"
+    },
+    {
+      "type": "image_picker",
+      "id": "manifesto_image",
+      "label": "Manifesto Image"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Campaign Page"
+    }
+  ]
+}
+{% endschema %}

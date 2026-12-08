@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "campaign-page",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

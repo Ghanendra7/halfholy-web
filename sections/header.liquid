@@ -4,13 +4,19 @@
     <nav class="site-header__nav" aria-label="Primary Navigation">
       {% if section.settings.use_editorial_nav or section.settings.menu == blank %}
         <a href="{{ routes.all_products_collection_url }}">Shop</a>
-        <a href="/pages/about">About</a>
+        <button type="button" data-about-trigger aria-expanded="false">About</button>
         <a href="/pages/campaigns">Campaigns</a>
       {% else %}
         {% for link in section.settings.menu.links %}
-          <a href="{{ link.url }}" class="{% if link.active %}opacity-100{% endif %}">
-            {{ link.title }}
-          </a>
+          {% if link.title == 'About' %}
+            <button type="button" data-about-trigger aria-expanded="false">
+              {{ link.title }}
+            </button>
+          {% else %}
+            <a href="{{ link.url }}" class="{% if link.active %}opacity-100{% endif %}">
+              {{ link.title }}
+            </a>
+          {% endif %}
         {% endfor %}
       {% endif %}
     </nav>
@@ -29,13 +35,19 @@
       <nav class="site-header__mobile-dropdown" data-mobile-menu-dropdown aria-label="Mobile Navigation">
         {% if section.settings.use_editorial_nav or section.settings.menu == blank %}
           <a href="{{ routes.all_products_collection_url }}">Shop</a>
-          <a href="/pages/about">About</a>
+          <button type="button" data-about-trigger aria-expanded="false">About</button>
           <a href="/pages/campaigns">Campaigns</a>
         {% else %}
           {% for link in section.settings.menu.links %}
-            <a href="{{ link.url }}">
-              {{ link.title }}
-            </a>
+            {% if link.title == 'About' %}
+              <button type="button" data-about-trigger aria-expanded="false">
+                {{ link.title }}
+              </button>
+            {% else %}
+              <a href="{{ link.url }}">
+                {{ link.title }}
+              </a>
+            {% endif %}
           {% endfor %}
         {% endif %}
       </nav>
@@ -58,6 +70,13 @@
       >
         Cart <span class="site-header__cart-count t4-fixed" data-cart-count>({{ cart.item_count }})</span>
       </button>
+    </div>
+
+    <div class="site-header__about t2-fixed" data-about-panel aria-hidden="true">
+      <p class="site-header__about-text">
+        halfholy is a beauty house built on ceremony. We make everyday relics — products that live on the skin as sensation and objects designed to be used, kept, and looked at. the act of caring for yourself as something sacred.
+      </p>
+      <a href="mailto:contact@halfholy.nyc" class="site-header__about-email">contact@halfholy.nyc</a>
     </div>
 
   </div>
